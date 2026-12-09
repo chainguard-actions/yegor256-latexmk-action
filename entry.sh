@@ -44,9 +44,22 @@ ls -al
 
 echo "latexmk-action 0.19.0"
 
-read -r -a opts <<< "${INPUT_OPTS}"
+# Quote-aware split (as upstream's eval did) without evaluating anything.
+cmd=()
+if [ -n "${INPUT_CMD}" ]; then
+  printf '%s' "${INPUT_CMD}" | xargs -r true >/dev/null
+  while IFS= read -r -d '' t; do cmd+=("$t"); done \
+    < <(printf '%s' "${INPUT_CMD}" | xargs -r sh -c 'printf "%s\0" "$@"' sh)
+fi
+
+opts=()
+if [ -n "${INPUT_OPTS}" ]; then
+  printf '%s' "${INPUT_OPTS}" | xargs -r true >/dev/null
+  while IFS= read -r -d '' t; do opts+=("$t"); done \
+    < <(printf '%s' "${INPUT_OPTS}" | xargs -r sh -c 'printf "%s\0" "$@"' sh)
+fi
 if [ -n "${INPUT_DOCUMENT}" ]; then
   opts+=("${INPUT_DOCUMENT}")
 fi
 
-eval "${INPUT_CMD} ${opts[*]}"
+"${cmd[@]}" "${opts[@]}"
